@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulasi Rute Kurir Pengantar Paket Cerdas — Tugas Besar Praktikum AI</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --ink: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f766e;
+      --primary-hover: #0d625b;
+      --accent: #118ab2;
+      --danger: #d90429;
+      --warn: #f77f00;
+      --ok: #2a9d8f;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 60%, #0f766e 100%);
+      color: #f8fafc;
+      padding: 28px 20px;
+      border-bottom: 4px solid #06d6a0;
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+    header h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.35rem, 2.5vw, 1.95rem);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      font-size: 0.92rem;
+      color: #cbd5e1;
+    }
+    .meta-row strong { color: #ffffff; }
+    .badge-row {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #f8fafc;
+    }
+
+    main {
+      max-width: 1280px;
+      margin: 22px auto 48px;
+      padding: 0 16px;
+    }
+
+    .section-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin: 28px 0 12px;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-title:first-child { margin-top: 0; }
+
+    .sim-layout {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .sim-layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+    .card + .card { margin-top: 14px; }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #0f172a;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+
+    .radio-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .radio-pill {
+      flex: 1;
+      min-width: 80px;
+      position: relative;
+    }
+    .radio-pill input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .radio-pill label {
+      display: block;
+      text-align: center;
+      padding: 7px 10px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      background: #f8fafc;
+    }
+    .radio-pill input:checked + label {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button {
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.05s ease;
+    }
+    button:active { transform: translateY(1px); }
+    .btn-primary { background: var(--primary); color: #fff; flex: 1; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-accent { background: var(--accent); color: #fff; flex: 1; }
+    .btn-accent:hover { background: #0e7490; }
+    .btn-outline {
+      background: #f8fafc;
+      color: var(--ink);
+      border-color: #cbd5e1;
+      flex: 1;
+    }
+    .btn-outline:hover { background: #e2e8f0; }
+
+    .target-list {
+      max-height: 290px;
+      overflow-y: auto;
+      padding-right: 4px;
+      margin-top: 10px;
+    }
+    .target-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      background: #f8fafc;
+    }
+    .target-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .prio-tag {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      color: #fff;
+      font-weight: 700;
+    }
+    .prio-Tinggi { background: var(--danger); }
+    .prio-Sedang { background: var(--warn); }
+    .prio-Rendah { background: var(--ok); }
+
+    .slider-row {
+      display: grid;
+      grid-template-columns: 74px 1fr 30px;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    input[type="number"] {
+      width: 100%;
+      padding: 5px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font: inherit;
+      font-size: 0.85rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 10px;
+      margin-bottom: 10px;
+    }
+    .form-field label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+      font-weight: 600;
+    }
+
+    .brush-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .brush-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      color: var(--ink);
+      text-align: left;
+    }
+    .brush-btn.active {
+      border-color: var(--ink);
+      background: #e2e8f0;
+    }
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      flex-shrink: 0;
+      border: 1px solid rgba(0, 0, 0, 0.25);
+    }
+
+    .canvas-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    #mapCanvas {
+      width: 100%;
+      max-width: 600px;
+      aspect-ratio: 1 / 1;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      cursor: pointer;
+      touch-action: manipulation;
+      background: #fff;
+    }
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+
+    .route-banner {
+      margin-top: 10px;
+      width: 100%;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      color: #0c4a6e;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-align: center;
+      word-break: break-word;
+    }
+    .alert-err {
+      margin-top: 10px;
+      width: 100%;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.86rem;
+      display: none;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    @media (max-width: 600px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .kpi {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .kpi .label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+    .kpi .value { font-size: 1.18rem; font-weight: 700; color: #0f172a; margin-top: 2px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 0.83rem;
+    }
+    th, td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+    th {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: #334155;
+    }
+    .table-scroll { overflow-x: auto; }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 860px) {
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+    .chart-card img {
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: block;
+      margin-top: 8px;
+      background: #fff;
+    }
+    .chart-card p {
+      margin: 6px 0 0;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .notice {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    footer {
+      text-align: center;
+      padding: 20px 16px 32px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <h1>Simulasi Rute Kurir Pengantar Paket Cerdas di Kota Menggunakan A*, Logika Fuzzy, dan Genetic Algorithm</h1>
+      <div class="meta-row">
+        <span><strong>Nama:</strong> Fahmi Nuril Hasani</span>
+        <span><strong>NIM:</strong> 101102400024</span>
+        <span><strong>Kelas:</strong> CE-07-02</span>
+        <span><strong>Prodi:</strong> Teknik Komputer, Telkom University Surabaya (2026)</span>
+      </div>
+      <div class="badge-row">
+        <span class="badge">A* Search</span>
+        <span class="badge">BFS</span>
+        <span class="badge">Greedy Best-First</span>
+        <span class="badge">Logika Fuzzy Mamdani (9 Aturan)</span>
+        <span class="badge">Genetic Algorithm (OX1 + Elitism)</span>
+        <span class="badge">Grid 20×20 • 8 Tujuan</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <h2 class="section-title">Simulator Interaktif di Browser</h2>
+    <div class="sim-layout">
+      <!-- Panel Kontrol Kiri -->
+      <div>
+        <div class="card">
+          <h2>1. Algoritma Pencarian Jalur</h2>
+          <div class="radio-group">
+            <div class="radio-pill">
+              <input type="radio" id="algo-astar" name="algo" value="A*" checked />
+              <label for="algo-astar">A*</label>
+            </div>
+            <div class="radio-pill">
+              <input type="radio" id="algo-bfs" name="algo" value="BFS" />
+              <label for="algo-bfs">BFS</label>
+            </div>
+            <div class="radio-pill">
+              <input type="radio" id="algo-greedy" name="algo" value="Greedy" />
+              <label for="algo-greedy">Greedy</label>
+            </div>
+          </div>
+          <p class="notice">Heuristik A*: <code>Manhattan × c_min (1)</code> sehingga bersifat <em>admissible</em> pada grid 4 arah.</p>
+        </div>
+
+        <div class="card">
+          <h2>2. Masukan Logika Fuzzy (Per Paket)</h2>
+          <div class="btn-row">
+            <button type="button" class="btn-outline" id="btnPresetA">Preset Fuzzy A</button>
+            <button type="button" class="btn-outline" id="btnPresetB">Preset Fuzzy B</button>
+          </div>
+          <div class="target-list" id="targetList"></div>
+        </div>
+
+        <div class="card">
+          <h2>3. Parameter Genetic Algorithm</h2>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="gaPop">Populasi</label>
+              <input type="number" id="gaPop" min="10" max="250" step="10" value="100" />
+            </div>
+            <div class="form-field">
+              <label for="gaGen">Generasi</label>
+              <input type="number" id="gaGen" min="10" max="400" step="10" value="150" />
+            </div>
+            <div class="form-field">
+              <label for="gaMut">Peluang Mutasi</label>
+              <input type="number" id="gaMut" min="0" max="1" step="0.05" value="0.25" />
+            </div>
+            <div class="form-field">
+              <label for="fuzzyW">Bobot Fuzzy (w)</label>
+              <input type="number" id="fuzzyW" min="0" max="10" step="0.5" value="3.5" />
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-primary" id="btnRunGA">Jalankan Ulang GA</button>
+            <button type="button" class="btn-accent" id="btnAnimate">Animasi Kurir</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>4. Edit Peta / Rintangan (Klik Kanvas)</h2>
+          <div class="brush-list" id="brushList">
+            <button type="button" class="brush-btn active" data-brush="view">
+              <span class="swatch" style="background:transparent"></span> Lihat Saja
+            </button>
+            <button type="button" class="brush-btn" data-brush="0">
+              <span class="swatch" style="background:#2b2d42"></span> Gedung (0)
+            </button>
+            <button type="button" class="brush-btn" data-brush="1">
+              <span class="swatch" style="background:#edf2f4"></span> Lancar (1)
+            </button>
+            <button type="button" class="brush-btn" data-brush="3">
+              <span class="swatch" style="background:#ffd166"></span> Macet (3)
+            </button>
+            <button type="button" class="brush-btn" data-brush="5">
+              <span class="swatch" style="background:#ef476f"></span> Banjir (5)
+            </button>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-outline" id="btnResetMap">Reset Peta Awal</button>
+          </div>
+          <p class="notice" id="editStatus">Pilih jenis kuas lalu klik sel di peta untuk mengubah medan/rintangan.</p>
+        </div>
+      </div>
+
+      <!-- Panel Visualisasi Kanan -->
+      <div>
+        <div class="card">
+          <div class="canvas-wrap">
+            <canvas id="mapCanvas" width="600" height="600"></canvas>
+            <div class="legend-bar">
+              <span class="legend-item"><span class="swatch" style="background:#2b2d42"></span> Gedung (tertutup)</span>
+              <span class="legend-item"><span class="swatch" style="background:#edf2f4"></span> Lancar (1)</span>
+              <span class="legend-item"><span class="swatch" style="background:#ffd166"></span> Macet (3)</span>
+              <span class="legend-item"><span class="swatch" style="background:#ef476f"></span> Rusak/Banjir (5)</span>
+              <span class="legend-item"><span class="swatch" style="background:#06d6a0;border-radius:50%"></span> Depo</span>
+              <span class="legend-item"><span class="swatch" style="background:#d90429;border-radius:50%"></span> Tinggi</span>
+              <span class="legend-item"><span class="swatch" style="background:#f77f00;border-radius:50%"></span> Sedang</span>
+              <span class="legend-item"><span class="swatch" style="background:#2a9d8f;border-radius:50%"></span> Rendah</span>
+            </div>
+            <div class="route-banner" id="routeBanner">Menghitung rute optimal...</div>
+            <div class="alert-err" id="errBanner"></div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi"><div class="label">Total Langkah</div><div class="value" id="kpiSteps">-</div></div>
+            <div class="kpi"><div class="label">Total Biaya Jalan</div><div class="value" id="kpiCost">-</div></div>
+            <div class="kpi"><div class="label">Simpul Diperiksa</div><div class="value" id="kpiNodes">-</div></div>
+            <div class="kpi"><div class="label">Penalti Fuzzy</div><div class="value" id="kpiPenalty">-</div></div>
+            <div class="kpi"><div class="label">Nilai Objektif GA</div><div class="value" id="kpiObj">-</div></div>
+            <div class="kpi"><div class="label">Waktu Search + GA</div><div class="value" id="kpiTime">-</div></div>
+          </div>
+
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Urutan</th>
+                  <th>Paket</th>
+                  <th>Posisi</th>
+                  <th>Urgensi</th>
+                  <th>Kepadatan</th>
+                  <th>Skor Fuzzy</th>
+                  <th>Kategori</th>
+                </tr>
+              </thead>
+              <tbody id="targetTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bagian Hasil Pengujian & Grafik Eksperimen -->
+    <h2 class="section-title">Hasil Pengujian &amp; Grafik Eksperimen (Python)</h2>
+    <div class="charts-grid">
+      <div class="card chart-card">
+        <h2>1. Perbandingan Algoritma Pencarian (A*, BFS, Greedy)</h2>
+        <img src="outputs/pathfinding_comparison.png" alt="Perbandingan total biaya dan simpul diperiksa A*, BFS, dan Greedy" />
+        <p>Uji pada 5 pasangan titik (rata-rata 10 eksekusi). A* selalu menghasilkan biaya minimum (terverifikasi Dijkstra NetworkX), sedangkan BFS dan Greedy dapat menghasilkan biaya jauh lebih besar (misal P1 → P8: 48 vs 34).</p>
+      </div>
+
+      <div class="card chart-card">
+        <h2>2. Fungsi Keanggotaan Logika Fuzzy Mamdani</h2>
+        <img src="outputs/fuzzy_membership.png" alt="Grafik fungsi keanggotaan masukan dan keluaran fuzzy" />
+        <p>Dua masukan (Urgensi Pengiriman &amp; Kepadatan Lalu Lintas) dan satu keluaran (Skor Prioritas Pengiriman), masing-masing memiliki 3 himpunan fuzzy dengan 9 aturan lengkap dan defuzzifikasi centroid.</p>
+      </div>
+
+      <div class="card chart-card">
+        <h2>3. Bukti Perubahan Rute Akibat Masukan Fuzzy Berbeda</h2>
+        <img src="outputs/fuzzy_route_comparison.png" alt="Perbandingan rute Kondisi Fuzzy A vs Kondisi Fuzzy B" />
+        <p>Kondisi A (default): <strong>P3 → P6 → P7 → P8 → P5 → P4 → P2 → P1</strong>. Kondisi B (P1, P2, P4 dibuat sangat mendesak/padat): <strong>P1 → P2 → P4 → P5 → P8 → P7 → P6 → P3</strong>. Keluaran fuzzy terbukti membalik urutan kunjungan.</p>
+      </div>
+
+      <div class="card chart-card">
+        <h2>4. Kurva Konvergensi GA &amp; Perbandingan Brute Force (8!)</h2>
+        <img src="outputs/ga_convergence.png" alt="Kurva konvergensi rata-rata GA untuk 4 kombinasi parameter" />
+        <p>Pengujian 4 kombinasi parameter × 5 seed berbeda. Kombinasi K3 (Pop=80, Gen=120) dan K4 (Pop=100, Gen=150) konsisten mencapai optimum global <strong>718.65</strong> (simpangan baku 0.00), dengan gap <strong>0.00%</strong> terhadap Brute Force (40.320 permutasi).</p>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    Dibuat oleh <strong>Fahmi Nuril Hasani</strong> (101102400024 • CE-07-02) — Program Studi Teknik Komputer, Fakultas Teknik Elektro, Telkom University Surabaya, 2026.<br />
+    Versi interaktif penuh berbasis Python juga tersedia melalui <code>streamlit run app.py</code> dan GUI desktop <code>python main.py</code>.
+  </footer>
+
+  <script>
+    // =========================================================================
+    // Konfigurasi default (identik dengan config.json)
+    // =========================================================================
+    const BASE_GRID = [
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      [0, 1, 1, 1, 1, 1, 3, 3, 1, 1, 1, 1, 0, 1, 1, 1, 3, 1, 1, 0],
+      [0, 1, 0, 0, 1, 0, 0, 3, 0, 0, 1, 1, 0, 1, 0, 1, 3, 0, 1, 0],
+      [0, 1, 0, 0, 1, 5, 5, 3, 1, 1, 1, 3, 3, 1, 0, 1, 1, 0, 1, 0],
+      [0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 3, 0, 0, 5, 5, 0, 1, 0],
+      [0, 3, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 3, 1, 1, 1, 5, 1, 1, 0],
+      [0, 3, 0, 0, 3, 0, 0, 5, 5, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0],
+      [0, 1, 1, 1, 3, 1, 1, 1, 5, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 0],
+      [0, 1, 0, 0, 3, 0, 0, 1, 0, 0, 3, 0, 0, 0, 1, 0, 0, 3, 0, 0],
+      [0, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 1, 1, 1, 1, 5, 5, 3, 1, 0],
+      [0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 3, 0, 0, 1, 0, 0, 5, 0, 1, 0],
+      [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+      [0, 1, 0, 0, 5, 0, 0, 1, 0, 0, 1, 0, 0, 3, 0, 0, 1, 0, 1, 0],
+      [0, 1, 0, 0, 5, 5, 1, 1, 0, 0, 1, 1, 1, 3, 3, 1, 1, 0, 1, 0],
+      [0, 1, 1, 1, 1, 5, 0, 1, 1, 1, 1, 0, 1, 0, 3, 0, 1, 1, 1, 0],
+      [0, 3, 0, 0, 1, 1, 0, 3, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 3, 0],
+      [0, 3, 3, 1, 1, 1, 1, 3, 3, 1, 1, 1, 1, 1, 1, 5, 5, 1, 3, 0],
+      [0, 1, 0, 0, 0, 1, 0, 0, 3, 0, 0, 1, 0, 0, 1, 0, 5, 0, 1, 0],
+      [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    ];
+
+    const DEPOT = [1, 1];
+    const RETURN_TO_DEPOT = true;
+    const BASE_TARGETS = [
+      { id: "P1", name: "Rumah P1 (Utara Barat)", pos: [1, 11], urgency: 20, traffic: 20 },
+      { id: "P2", name: "Rumah P2 (Utara Timur)", pos: [1, 18], urgency: 85, traffic: 80 },
+      { id: "P3", name: "Rumah P3 (Tengah Barat)", pos: [7, 2], urgency: 55, traffic: 45 },
+      { id: "P4", name: "Rumah P4 (Pusat Kota)", pos: [9, 14], urgency: 90, traffic: 85 },
+      { id: "P5", name: "Rumah P5 (Timur)", pos: [11, 18], urgency: 30, traffic: 65 },
+      { id: "P6", name: "Rumah P6 (Selatan Barat)", pos: [14, 2], urgency: 75, traffic: 35 },
+      { id: "P7", name: "Rumah P7 (Selatan Tengah)", pos: [16, 12], urgency: 40, traffic: 75 },
+      { id: "P8", name: "Rumah P8 (Selatan Timur)", pos: [18, 18], urgency: 95, traffic: 90 }
+    ];
+    const PRESET_B = {
+      P1: [95, 95], P2: [95, 90], P3: [10, 10], P4: [95, 90],
+      P5: [50, 50], P6: [10, 10], P7: [15, 15], P8: [15, 15]
+    };
+    const TERRAIN_COLORS = { 0: "#2b2d42", 1: "#edf2f4", 3: "#ffd166", 5: "#ef476f" };
+    const TERRAIN_NAMES = {
+      0: "Gedung / Rintangan",
+      1: "Jalan Lancar (1)",
+      3: "Jalan Macet (3)",
+      5: "Jalan Rusak / Banjir (5)"
+    };
+    const CAT_COLORS = { Tinggi: "#d90429", Sedang: "#f77f00", Rendah: "#2a9d8f" };
+
+    // State aplikasi
+    let grid = BASE_GRID.map(r => r.slice());
+    let targets = BASE_TARGETS.map(t => ({ ...t }));
+    let currentBrush = "view";
+    let lastSim = null;
+    let animTimer = null;
+    let animIndex = 0;
+
+    // =========================================================================
+    // Logika Fuzzy Mamdani (identik dengan fuzzy_logic.py)
+    // =========================================================================
+    const UNIVERSE = Array.from({ length: 201 }, (_, i) => i * 0.5);
+
+    function trimf(x, a, b, c) {
+      if (x === b) return 1;
+      if (x > a && x < b && b > a) return (x - a) / (b - a);
+      if (x > b && x < c && c > b) return (c - x) / (c - b);
+      return 0;
+    }
+
+    function trapmf(x, a, b, c, d) {
+      if (x >= b && x <= c) return 1;
+      if (x > a && x < b && b > a) return (x - a) / (b - a);
+      if (x > c && x < d && d > c) return (d - x) / (d - c);
+      return 0;
+    }
+
+    const URGENCY_SETS = {
+      Rendah: x => trapmf(x, 0, 0, 20, 45),
+      Sedang: x => trimf(x, 25, 50, 75),
+      Tinggi: x => trapmf(x, 55, 80, 100, 100)
+    };
+    const TRAFFIC_SETS = {
+      Sepi: x => trapmf(x, 0, 0, 20, 45),
+      Normal: x => trimf(x, 25, 50, 75),
+      Padat: x => trapmf(x, 55, 80, 100, 100)
+    };
+    const PRIORITY_SETS = {
+      Rendah: UNIVERSE.map(x => trimf(x, 0, 15, 45)),
+      Sedang: UNIVERSE.map(x => trimf(x, 25, 50, 75)),
+      Tinggi: UNIVERSE.map(x => trimf(x, 55, 85, 100))
+    };
+    const FUZZY_RULES = [
+      ["Rendah", "Sepi", "Rendah"],
+      ["Rendah", "Normal", "Rendah"],
+      ["Rendah", "Padat", "Sedang"],
+      ["Sedang", "Sepi", "Rendah"],
+      ["Sedang", "Normal", "Sedang"],
+      ["Sedang", "Padat", "Tinggi"],
+      ["Tinggi", "Sepi", "Sedang"],
+      ["Tinggi", "Normal", "Tinggi"],
+      ["Tinggi", "Padat", "Tinggi"]
+    ];
+
+    function evaluateFuzzy(urgency, traffic) {
+      const u = Math.max(0, Math.min(100, urgency));
+      const t = Math.max(0, Math.min(100, traffic));
+      const uDeg = {
+        Rendah: URGENCY_SETS.Rendah(u),
+        Sedang: URGENCY_SETS.Sedang(u),
+        Tinggi: URGENCY_SETS.Tinggi(u)
+      };
+      const tDeg = {
+        Sepi: TRAFFIC_SETS.Sepi(t),
+        Normal: TRAFFIC_SETS.Normal(t),
+        Padat: TRAFFIC_SETS.Padat(t)
+      };
+      const agg = new Float64Array(UNIVERSE.length);
+      for (const [ul, tl, ol] of FUZZY_RULES) {
+        const strength = Math.min(uDeg[ul], tDeg[tl]);
+        if (strength > 0) {
+          const outMf = PRIORITY_SETS[ol];
+          for (let i = 0; i < UNIVERSE.length; i++) {
+            const val = Math.min(strength, outMf[i]);
+            if (val > agg[i]) agg[i] = val;
+          }
+        }
+      }
+      let num = 0, den = 0;
+      for (let i = 0; i < UNIVERSE.length; i++) {
+        num += UNIVERSE[i] * agg[i];
+        den += agg[i];
+      }
+      const score = den === 0 ? 50 : Math.round((num / den) * 100) / 100;
+      return score;
+    }
+
+    function fuzzyCategory(score) {
+      const r = trimf(score, 0, 15, 45);
+      const s = trimf(score, 25, 50, 75);
+      const t = trimf(score, 55, 85, 100);
+      if (t >= s && t >= r) return "Tinggi";
+      if (s >= r) return "Sedang";
+      return "Rendah";
+    }
+
+    // =========================================================================
+    // Pencarian Jalur (A*, BFS, Greedy) — identik dengan pathfinding.py
+    // =========================================================================
+    const ROWS = grid.length;
+    const COLS = grid[0].length;
+    const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+    function keyOf(r, c) { return r * COLS + c; }
+    function manhattan(r1, c1, r2, c2) { return Math.abs(r1 - r2) + Math.abs(c1 - c2); }
+    function getMinStepCost() {
+      let m = Infinity;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (grid[r][c] > 0 && grid[r][c] < m) m = grid[r][c];
+        }
+      }
+      return m === Infinity ? 1 : m;
+    }
+
+    function neighbors(r, c) {
+      const out = [];
+      for (const [dr, dc] of DIRS) {
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && grid[nr][nc] > 0) {
+          out.push([nr, nc]);
+        }
+      }
+      return out;
+    }
+
+    function reconstruct(cameFrom, goalKey) {
+      const path = [];
+      let cur = goalKey;
+      while (cur !== -1) {
+        path.push([Math.floor(cur / COLS), cur % COLS]);
+        cur = cameFrom.get(cur);
+      }
+      path.reverse();
+      return path;
+    }
+
+    function pathCost(path) {
+      let total = 0;
+      for (let i = 1; i < path.length; i++) total += grid[path[i][0]][path[i][1]];
+      return total;
+    }
+
+    function runBFS(start, goal) {
+      const [sr, sc] = start, [gr, gc] = goal;
+      const sk = keyOf(sr, sc), gk = keyOf(gr, gc);
+      if (sk === gk) return { path: [[sr, sc]], steps: 0, cost: 0, nodes: 1, found: true };
+      const queue = [sk];
+      let head = 0;
+      const cameFrom = new Map([[sk, -1]]);
+      let nodes = 0;
+      while (head < queue.length) {
+        const ck = queue[head++];
+        nodes++;
+        if (ck === gk) {
+          const path = reconstruct(cameFrom, gk);
+          return { path, steps: path.length - 1, cost: pathCost(path), nodes, found: true };
+        }
+        const cr = Math.floor(ck / COLS), cc = ck % COLS;
+        for (const [nr, nc] of neighbors(cr, cc)) {
+          const nk = keyOf(nr, nc);
+          if (!cameFrom.has(nk)) {
+            cameFrom.set(nk, ck);
+            queue.push(nk);
+          }
+        }
+      }
+      return { path: [], steps: 0, cost: Infinity, nodes, found: false };
+    }
+
+    class MinHeap {
+      constructor() { this.items = []; }
+      push(item) {
+        this.items.push(item);
+        let i = this.items.length - 1;
+        while (i > 0) {
+          const p = (i - 1) >> 1;
+          if (this._cmp(this.items[i], this.items[p]) >= 0) break;
+          [this.items[i], this.items[p]] = [this.items[p], this.items[i]];
+          i = p;
+        }
+      }
+      pop() {
+        const top = this.items[0];
+        const last = this.items.pop();
+        if (this.items.length > 0) {
+          this.items[0] = last;
+          let i = 0;
+          const n = this.items.length;
+          while (true) {
+            let best = i, l = 2 * i + 1, r = 2 * i + 2;
+            if (l < n && this._cmp(this.items[l], this.items[best]) < 0) best = l;
+            if (r < n && this._cmp(this.items[r], this.items[best]) < 0) best = r;
+            if (best === i) break;
+            [this.items[i], this.items[best]] = [this.items[best], this.items[i]];
+            i = best;
+          }
+        }
+        return top;
+      }
+      _cmp(a, b) { return a[0] !== b[0] ? a[0] - b[0] : a[1] - b[1]; }
+      get size() { return this.items.length; }
+    }
+
+    function runGreedy(start, goal) {
+      const [sr, sc] = start, [gr, gc] = goal;
+      const sk = keyOf(sr, sc), gk = keyOf(gr, gc);
+      const minC = getMinStepCost();
+      const heap = new MinHeap();
+      let counter = 0;
+      heap.push([manhattan(sr, sc, gr, gc) * minC, counter, sk]);
+      const cameFrom = new Map([[sk, -1]]);
+      const visited = new Set();
+      let nodes = 0;
+      while (heap.size > 0) {
+        const [, , ck] = heap.pop();
+        if (visited.has(ck)) continue;
+        visited.add(ck);
+        nodes++;
+        if (ck === gk) {
+          const path = reconstruct(cameFrom, gk);
+          return { path, steps: path.length - 1, cost: pathCost(path), nodes, found: true };
+        }
+        const cr = Math.floor(ck / COLS), cc = ck % COLS;
+        for (const [nr, nc] of neighbors(cr, cc)) {
+          const nk = keyOf(nr, nc);
+          if (!visited.has(nk) && !cameFrom.has(nk)) {
+            cameFrom.set(nk, ck);
+            heap.push([manhattan(nr, nc, gr, gc) * minC, ++counter, nk]);
+          }
+        }
+      }
+      return { path: [], steps: 0, cost: Infinity, nodes, found: false };
+    }
+
+    function runAStar(start, goal) {
+      const [sr, sc] = start, [gr, gc] = goal;
+      const sk = keyOf(sr, sc), gk = keyOf(gr, gc);
+      const minC = getMinStepCost();
+      const gScore = new Map([[sk, 0]]);
+      const cameFrom = new Map([[sk, -1]]);
+      const closed = new Set();
+      const heap = new MinHeap();
+      let counter = 0;
+      heap.push([manhattan(sr, sc, gr, gc) * minC, counter, sk]);
+      let nodes = 0;
+      while (heap.size > 0) {
+        const [, , ck] = heap.pop();
+        if (closed.has(ck)) continue;
+        closed.add(ck);
+        nodes++;
+        if (ck === gk) {
+          const path = reconstruct(cameFrom, gk);
+          return { path, steps: path.length - 1, cost: gScore.get(gk), nodes, found: true };
+        }
+        const cr = Math.floor(ck / COLS), cc = ck % COLS;
+        const cg = gScore.get(ck);
+        for (const [nr, nc] of neighbors(cr, cc)) {
+          const nk = keyOf(nr, nc);
+          if (closed.has(nk)) continue;
+          const tg = cg + grid[nr][nc];
+          if (tg < (gScore.has(nk) ? gScore.get(nk) : Infinity)) {
+            cameFrom.set(nk, ck);
+            gScore.set(nk, tg);
+            heap.push([tg + manhattan(nr, nc, gr, gc) * minC, ++counter, nk]);
+          }
+        }
+      }
+      return { path: [], steps: 0, cost: Infinity, nodes, found: false };
+    }
+
+    function runSearch(start, goal, algo) {
+      if (algo === "BFS") return runBFS(start, goal);
+      if (algo === "Greedy") return runGreedy(start, goal);
+      return runAStar(start, goal);
+    }
+
+    // =========================================================================
+    // Genetic Algorithm (OX1, Tournament k=3, Swap/Inversion, Elitism 2)
+    // =========================================================================
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function evaluateOrder(order, costMatrix, priorities, fuzzyWeight) {
+      let cumCost = 0, penalty = 0, prev = 0;
+      for (let k = 0; k < order.length; k++) {
+        const tidx = order[k];
+        const node = tidx + 1;
+        const step = costMatrix[prev][node];
+        if (!Number.isFinite(step)) return { obj: Infinity, routeCost: Infinity, penalty: Infinity };
+        cumCost += step;
+        const pn = priorities[tidx] / 100;
+        penalty += fuzzyWeight * pn * pn * cumCost;
+        prev = node;
+      }
+      let routeCost = cumCost;
+      if (RETURN_TO_DEPOT) {
+        const back = costMatrix[prev][0];
+        if (!Number.isFinite(back)) return { obj: Infinity, routeCost: Infinity, penalty: Infinity };
+        routeCost += back;
+      }
+      return { obj: routeCost + penalty, routeCost, penalty };
+    }
+
+    function tournamentSelect(pop, objs, k = 3) {
+      let best = Math.floor(Math.random() * pop.length);
+      for (let i = 1; i < k; i++) {
+        const idx = Math.floor(Math.random() * pop.length);
+        if (objs[idx] < objs[best]) best = idx;
+      }
+      return pop[best].slice();
+    }
+
+    function orderCrossover(p1, p2) {
+      const n = p1.length;
+      let a = Math.floor(Math.random() * n);
+      let b = Math.floor(Math.random() * n);
+      if (a > b) [a, b] = [b, a];
+      const makeChild = (x, y) => {
+        const child = new Array(n).fill(-1);
+        const used = new Set();
+        for (let i = a; i <= b; i++) { child[i] = x[i]; used.add(x[i]); }
+        const fill = y.filter(g => !used.has(g));
+        let fi = 0;
+        for (let i = b + 1; i < n; i++) child[i] = fill[fi++];
+        for (let i = 0; i < a; i++) child[i] = fill[fi++];
+        return child;
+      };
+      return [makeChild(p1, p2), makeChild(p2, p1)];
+    }
+
+    function mutate(chrom, mutRate) {
+      const m = chrom.slice();
+      if (m.length >= 2 && Math.random() < mutRate) {
+        let i = Math.floor(Math.random() * m.length);
+        let j = Math.floor(Math.random() * m.length);
+        if (i > j) [i, j] = [j, i];
+        if (Math.random() < 0.5) {
+          [m[i], m[j]] = [m[j], m[i]];
+        } else {
+          while (i < j) { [m[i], m[j]] = [m[j], m[i]]; i++; j--; }
+        }
+      }
+      return m;
+    }
+
+    function runGA(numTargets, costMatrix, priorities, fuzzyWeight, popSize, gens, mutRate) {
+      const cr = 0.85, elitism = 2;
+      const base = Array.from({ length: numTargets }, (_, i) => i);
+      let pop = Array.from({ length: popSize }, () => shuffle(base));
+      let bestChrom = pop[0].slice();
+      let bestEval = { obj: Infinity, routeCost: Infinity, penalty: Infinity };
+
+      for (let g = 0; g < gens; g++) {
+        const evals = pop.map(ch => evaluateOrder(ch, costMatrix, priorities, fuzzyWeight));
+        const objs = evals.map(e => e.obj);
+        const idxs = pop.map((_, i) => i).sort((a, b) => objs[a] - objs[b]);
+        if (objs[idxs[0]] < bestEval.obj) {
+          bestChrom = pop[idxs[0]].slice();
+          bestEval = evals[idxs[0]];
+        }
+        const next = [];
+        for (let e = 0; e < Math.min(elitism, popSize); e++) next.push(pop[idxs[e]].slice());
+        while (next.length < popSize) {
+          const p1 = tournamentSelect(pop, objs, 3);
+          const p2 = tournamentSelect(pop, objs, 3);
+          let [c1, c2] = Math.random() < cr ? orderCrossover(p1, p2) : [p1, p2];
+          c1 = mutate(c1, mutRate);
+          c2 = mutate(c2, mutRate);
+          next.push(c1);
+          if (next.length < popSize) next.push(c2);
+        }
+        pop = next;
+      }
+      return { order: bestChrom, ...bestEval };
+    }
+
+    // =========================================================================
+    // Simulasi & Visualisasi Canvas
+    // =========================================================================
+    const canvas = document.getElementById("mapCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function getSelectedAlgo() {
+      return document.querySelector('input[name="algo"]:checked').value;
+    }
+
+    function stopAnimation() {
+      if (animTimer !== null) {
+        clearInterval(animTimer);
+        animTimer = null;
+      }
+    }
+
+    function runSimulationAndRender() {
+      stopAnimation();
+      const algo = getSelectedAlgo();
+      const popSize = Math.max(10, Math.min(250, parseInt(document.getElementById("gaPop").value, 10) || 100));
+      const gens = Math.max(10, Math.min(400, parseInt(document.getElementById("gaGen").value, 10) || 150));
+      const mutRate = Math.max(0, Math.min(1, parseFloat(document.getElementById("gaMut").value) || 0.25));
+      const fuzzyW = Math.max(0, Math.min(10, parseFloat(document.getElementById("fuzzyW").value) || 0));
+
+      // 1. Hitung prioritas fuzzy
+      const priorities = targets.map(t => evaluateFuzzy(t.urgency, t.traffic));
+      const categories = priorities.map(p => fuzzyCategory(p));
+      targets.forEach((t, i) => {
+        const badge = document.getElementById(`prio-${t.id}`);
+        if (badge) {
+          badge.textContent = `${priorities[i].toFixed(1)} (${categories[i]})`;
+          badge.className = `prio-tag prio-${categories[i]}`;
+        }
+      });
+
+      // 2. Hitung matriks jalur semua pasangan
+      const t0 = performance.now();
+      const points = [DEPOT, ...targets.map(t => t.pos)];
+      const m = points.length;
+      const costMatrix = Array.from({ length: m }, () => new Array(m).fill(0));
+      const pairResults = new Map();
+      for (let i = 0; i < m; i++) {
+        for (let j = 0; j < m; j++) {
+          if (i === j) continue;
+          const res = runSearch(points[i], points[j], algo);
+          costMatrix[i][j] = res.cost;
+          pairResults.set(`${i}-${j}`, res);
+        }
+      }
+      const searchMs = performance.now() - t0;
+
+      // 3. Jalankan GA
+      const t1 = performance.now();
+      const ga = runGA(targets.length, costMatrix, priorities, fuzzyW, popSize, gens, mutRate);
+      const gaMs = performance.now() - t1;
+
+      const errBanner = document.getElementById("errBanner");
+      const routeBanner = document.getElementById("routeBanner");
+
+      if (!Number.isFinite(ga.obj)) {
+        errBanner.style.display = "block";
+        errBanner.textContent = "Ada tujuan yang tertutup rintangan dan tidak bisa dijangkau. Buka kembali jalannya atau klik Reset Peta Awal.";
+        routeBanner.textContent = "Rute tidak ditemukan";
+        lastSim = { algo, priorities, categories, ga, fullPath: [], orderedIds: [], totalSteps: 0, totalNodes: 0 };
+        drawMap(lastSim, null);
+        return;
+      }
+      errBanner.style.display = "none";
+
+      // 4. Gabungkan rute lengkap
+      const fullPath = [];
+      const orderedIds = [];
+      let totalSteps = 0, totalNodes = 0, prev = 0;
+      for (const tidx of ga.order) {
+        orderedIds.push(targets[tidx].id);
+        const leg = pairResults.get(`${prev}-${tidx + 1}`);
+        totalSteps += leg.steps;
+        totalNodes += leg.nodes;
+        if (fullPath.length === 0) fullPath.push(...leg.path);
+        else fullPath.push(...leg.path.slice(1));
+        prev = tidx + 1;
+      }
+      if (RETURN_TO_DEPOT) {
+        const back = pairResults.get(`${prev}-0`);
+        totalSteps += back.steps;
+        totalNodes += back.nodes;
+        fullPath.push(...back.path.slice(1));
+      }
+
+      lastSim = { algo, priorities, categories, ga, fullPath, orderedIds, totalSteps, totalNodes, searchMs, gaMs };
+      routeBanner.textContent = `${algo} + GA  |  DEPO → ${orderedIds.join(" → ")} → DEPO`;
+
+      document.getElementById("kpiSteps").textContent = `${totalSteps}`;
+      document.getElementById("kpiCost").textContent = `${ga.routeCost.toFixed(0)}`;
+      document.getElementById("kpiNodes").textContent = `${totalNodes}`;
+      document.getElementById("kpiPenalty").textContent = `${ga.penalty.toFixed(2)}`;
+      document.getElementById("kpiObj").textContent = `${ga.obj.toFixed(2)}`;
+      document.getElementById("kpiTime").textContent = `${(searchMs + gaMs).toFixed(1)} ms`;
+
+      // Tabel urutan kunjungan
+      const tbody = document.getElementById("targetTableBody");
+      const orderedRows = ga.order.map((tidx, posIdx) => {
+        const t = targets[tidx];
+        const cat = categories[tidx];
+        return `<tr>
+          <td><strong>#${posIdx + 1}</strong></td>
+          <td><strong>${t.id}</strong></td>
+          <td>(${t.pos[0]}, ${t.pos[1]})</td>
+          <td>${t.urgency}</td>
+          <td>${t.traffic}</td>
+          <td>${priorities[tidx].toFixed(2)}</td>
+          <td><span class="prio-tag prio-${cat}">${cat}</span></td>
+        </tr>`;
+      }).join("");
+      tbody.innerHTML = orderedRows;
+
+      drawMap(lastSim, null);
+    }
+
+    function drawMap(sim, courierPos) {
+      const size = canvas.width;
+      const cell = size / COLS;
+      ctx.clearRect(0, 0, size, size);
+
+      // Gambar sel medan
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          ctx.fillStyle = TERRAIN_COLORS[grid[r][c]] || "#edf2f4";
+          ctx.fillRect(c * cell, r * cell, cell, cell);
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+          ctx.lineWidth = 0.7;
+          ctx.strokeRect(c * cell, r * cell, cell, cell);
+        }
+      }
+
+      // Gambar jalur rute
+      if (sim && sim.fullPath.length > 1) {
+        ctx.beginPath();
+        ctx.strokeStyle = "#118ab2";
+        ctx.lineWidth = Math.max(3, cell * 0.16);
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        sim.fullPath.forEach(([r, c], idx) => {
+          const x = (c + 0.5) * cell;
+          const y = (r + 0.5) * cell;
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+
+      // Gambar Depo
+      const dx = (DEPOT[1] + 0.5) * cell;
+      const dy = (DEPOT[0] + 0.5) * cell;
+      ctx.beginPath();
+      ctx.arc(dx, dy, cell * 0.36, 0, Math.PI * 2);
+      ctx.fillStyle = "#06d6a0";
+      ctx.fill();
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "#0f172a";
+      ctx.font = `bold ${Math.max(8, cell * 0.28)}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillText("DEPO", dx, dy - cell * 0.44);
+
+      // Gambar 8 target
+      const rankMap = {};
+      if (sim) sim.orderedIds.forEach((id, i) => { rankMap[id] = i + 1; });
+
+      targets.forEach((t, i) => {
+        const tx = (t.pos[1] + 0.5) * cell;
+        const ty = (t.pos[0] + 0.5) * cell;
+        const cat = sim ? sim.categories[i] : "Sedang";
+        const color = CAT_COLORS[cat] || "#073b4c";
+
+        ctx.beginPath();
+        ctx.arc(tx, ty, cell * 0.33, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `bold ${Math.max(8, cell * 0.29)}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(t.id, tx, ty);
+
+        if (rankMap[t.id]) {
+          const badge = `#${rankMap[t.id]}`;
+          const bx = tx + cell * 0.36;
+          const by = ty - cell * 0.32;
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(bx - 10, by - 7, 20, 14);
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 9px sans-serif";
+          ctx.fillText(badge, bx, by + 0.5);
+        }
+      });
+      ctx.textBaseline = "alphabetic";
+
+      // Penanda animasi kurir
+      if (courierPos) {
+        const cx = (courierPos[1] + 0.5) * cell;
+        const cy = (courierPos[0] + 0.5) * cell;
+        ctx.beginPath();
+        ctx.arc(cx, cy, cell * 0.32, 0, Math.PI * 2);
+        ctx.fillStyle = "#ff006e";
+        ctx.fill();
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+    }
+
+    // =========================================================================
+    // UI Binding
+    // =========================================================================
+    function renderTargetControls() {
+      const container = document.getElementById("targetList");
+      container.innerHTML = targets.map((t, idx) => `
+        <div class="target-item">
+          <div class="target-head">
+            <span>${t.id} — ${t.name.replace(`Rumah ${t.id} `, "")}</span>
+            <span class="prio-tag prio-Sedang" id="prio-${t.id}">-</span>
+          </div>
+          <div class="slider-row">
+            <span>Urgensi</span>
+            <input type="range" min="0" max="100" value="${t.urgency}" data-idx="${idx}" data-field="urgency" />
+            <span id="val-u-${idx}">${t.urgency}</span>
+          </div>
+          <div class="slider-row">
+            <span>Kepadatan</span>
+            <input type="range" min="0" max="100" value="${t.traffic}" data-idx="${idx}" data-field="traffic" />
+            <span id="val-k-${idx}">${t.traffic}</span>
+          </div>
+        </div>
+      `).join("");
+
+      container.querySelectorAll('input[type="range"]').forEach(sl => {
+        sl.addEventListener("input", e => {
+          const idx = Number(e.target.dataset.idx);
+          const field = e.target.dataset.field;
+          const val = Number(e.target.value);
+          targets[idx][field] = val;
+          const lbl = document.getElementById(field === "urgency" ? `val-u-${idx}` : `val-k-${idx}`);
+          if (lbl) lbl.textContent = `${val}`;
+          runSimulationAndRender();
+        });
+      });
+    }
+
+    document.querySelectorAll('input[name="algo"]').forEach(r => {
+      r.addEventListener("change", runSimulationAndRender);
+    });
+
+    document.getElementById("btnPresetA").addEventListener("click", () => {
+      targets = BASE_TARGETS.map(t => ({ ...t }));
+      renderTargetControls();
+      runSimulationAndRender();
+    });
+
+    document.getElementById("btnPresetB").addEventListener("click", () => {
+      targets.forEach(t => {
+        if (PRESET_B[t.id]) {
+          t.urgency = PRESET_B[t.id][0];
+          t.traffic = PRESET_B[t.id][1];
+        }
+      });
+      renderTargetControls();
+      runSimulationAndRender();
+    });
+
+    document.getElementById("btnRunGA").addEventListener("click", runSimulationAndRender);
+
+    document.getElementById("btnAnimate").addEventListener("click", () => {
+      if (!lastSim || lastSim.fullPath.length < 2) return;
+      stopAnimation();
+      animIndex = 0;
+      animTimer = setInterval(() => {
+        if (animIndex >= lastSim.fullPath.length) {
+          stopAnimation();
+          drawMap(lastSim, null);
+          return;
+        }
+        drawMap(lastSim, lastSim.fullPath[animIndex]);
+        animIndex++;
+      }, 65);
+    });
+
+    document.querySelectorAll(".brush-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".brush-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentBrush = btn.dataset.brush;
+        document.getElementById("editStatus").textContent = currentBrush === "view"
+          ? "Mode lihat saja aktif."
+          : `Kuas aktif: ${TERRAIN_NAMES[Number(currentBrush)]}. Klik sel di peta untuk mengubah.`;
+      });
+    });
+
+    document.getElementById("btnResetMap").addEventListener("click", () => {
+      grid = BASE_GRID.map(r => r.slice());
+      document.getElementById("editStatus").textContent = "Peta dikembalikan ke kondisi awal (config.json).";
+      runSimulationAndRender();
+    });
+
+    canvas.addEventListener("click", e => {
+      if (currentBrush === "view") return;
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const x = (e.clientX - rect.left) * scaleX;
+      const y = (e.clientY - rect.top) * scaleY;
+      const cell = canvas.width / COLS;
+      const c = Math.floor(x / cell);
+      const r = Math.floor(y / cell);
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
+
+      const val = Number(currentBrush);
+      const isProtected = (r === DEPOT[0] && c === DEPOT[1]) || targets.some(t => t.pos[0] === r && t.pos[1] === c);
+      if (val === 0 && isProtected) {
+        document.getElementById("editStatus").textContent = "Titik Depo dan tujuan P1–P8 tidak boleh ditutup gedung.";
+        return;
+      }
+      grid[r][c] = val;
+      document.getElementById("editStatus").textContent = `Sel (${r}, ${c}) diubah menjadi ${TERRAIN_NAMES[val]}.`;
+      runSimulationAndRender();
+    });
+
+    // Inisialisasi pertama
+    renderTargetControls();
+    runSimulationAndRender();
+  </script>
+</body>
+</html>
